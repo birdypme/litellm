@@ -12,15 +12,17 @@ inspection by the relevant guardrail hook:
   not just ``choices[0]``.
 """
 
-from typing import Any, Dict
-from unittest.mock import patch
+from types import SimpleNamespace
+from typing import Any, Dict, Final
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from fastapi import HTTPException
 from httpx import Request, Response
 
 from litellm import DualCache
 from litellm.proxy._types import UserAPIKeyAuth
-from litellm.types.utils import Choices, Message, ModelResponse
+from litellm.types.utils import CallTypesLiteral, Choices, Message, ModelResponse
 
 
 @pytest.fixture
@@ -175,7 +177,7 @@ async def test_lakera_v2_responses_api_input_redacted_writeback(
         LakeraAIGuardrail,
     )
 
-    guard = LakeraAIGuardrail(api_key="lk-test", on_flagged="block")
+    guard = LakeraAIGuardrail(api_key="lk-test", on_flagged="mask")
 
     async def fake_call_v2_guard(messages, request_data, event_type):
         return ({"flagged": True, "payload": []}, {"EMAIL": 1})
@@ -249,7 +251,7 @@ async def test_lakera_v2_multimodal_pii_degrades_to_block(user_api_key, monkeypa
         LakeraAIGuardrail,
     )
 
-    guard = LakeraAIGuardrail(api_key="lk-test", on_flagged="block")
+    guard = LakeraAIGuardrail(api_key="lk-test", on_flagged="mask")
 
     async def fake_call_v2_guard(messages, request_data, event_type):
         return (

@@ -16,12 +16,14 @@ from .max_iterations_limiter import (  # noqa: F401  # backwards-compatible pack
     PROXY_MaxIterationsHandler,
     _PROXY_MaxIterationsHandler,  # pyright: ignore[reportPrivateUsage]  # backwards-compatible package export
 )
+from .message_thread_ownership import MessageThreadOwnership
 from .parallel_request_limiter import (  # noqa: F401  # backwards-compatible package export
     PROXY_MaxParallelRequestsHandler,
     _PROXY_MaxParallelRequestsHandler,  # pyright: ignore[reportPrivateUsage]  # backwards-compatible package export
 )
 from .parallel_request_limiter_v3 import (  # noqa: F401  # backwards-compatible package export
-    PROXY_MaxParallelRequestsHandler_v3,
+    ParallelRequestLimiterHook,
+    PROXY_MaxParallelRequestsHandler_v3,  # pyright: ignore[reportUnusedImport]  # backwards-compatible package export
     _PROXY_MaxParallelRequestsHandler_v3,  # pyright: ignore[reportPrivateUsage]  # backwards-compatible package export
 )
 from .prompt_cache_prediction import PromptCacheObserver
@@ -33,9 +35,10 @@ from .sensitive_data_routing import (  # noqa: F401  # backwards-compatible pack
 
 # List of all available hooks that can be enabled.
 PROXY_HOOKS: Final = {
-    "parallel_request_limiter": PROXY_MaxParallelRequestsHandler_v3,
+    "parallel_request_limiter": ParallelRequestLimiterHook,
     "cache_control_check": PROXY_CacheControlCheck,
     "responses_id_security": ResponsesIDSecurity,
+    "message_thread_ownership": MessageThreadOwnership,
     "litellm_skills": SkillsInjectionHook,
     "max_iterations_limiter": PROXY_MaxIterationsHandler,
     "max_budget_per_session_limiter": PROXY_MaxBudgetPerSessionHandler,
