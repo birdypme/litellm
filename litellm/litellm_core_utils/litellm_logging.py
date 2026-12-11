@@ -373,6 +373,11 @@ from litellm.integrations.generic_api.generic_api_callback import GenericAPILogg
 
 EnterpriseCallbackControls = None
 
+
+class BridgedChatRequest(NamedTuple):
+    optional_params: Mapping[str, object]
+    litellm_params: Mapping[str, object]
+
 _in_memory_loggers: Final[list[CustomLogger]] = []
 
 _STANDARD_LOGGING_METADATA_RESOLVED_KEYS: Final[frozenset[str]] = frozenset(
