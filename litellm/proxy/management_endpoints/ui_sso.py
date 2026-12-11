@@ -1422,6 +1422,7 @@ def _cli_sso_sign_in_return_path(*, request: Request, key: str, prefill_user_cod
     return f"{urlparse(sign_in_url).path}?{urlencode({**query, **user_code_query})}"
 
 
+
 async def _custom_ui_sso_openid(request: Request, handler: object) -> object:
     from litellm.proxy.auth.trusted_proxy_utils import require_trusted_proxy_request
 

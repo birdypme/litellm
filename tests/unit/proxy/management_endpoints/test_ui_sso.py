@@ -11387,16 +11387,15 @@ async def test_cli_login_with_a_custom_ui_sso_handler_refuses_an_untrusted_peer(
 
 
 @pytest.mark.asyncio
-async def test_cli_login_with_a_custom_ui_sso_handler_stays_an_enterprise_feature():
+async def test_cli_login_with_a_custom_ui_sso_handler_is_rejected_in_this_distribution():
     cli_cache: Final = _cli_flow_cache()
     handler: Final = _HeaderSSOHandler()
 
-    with pytest.raises(HTTPException) as exc:
+    with pytest.raises(ValueError, match="trusted_proxy_ranges"):
         await _cli_sign_in_on_a_proxy_without_sso(
             cli_cache=cli_cache, cookies={}, custom_ui_sso_handler=handler, premium_user=False
         )
 
-    assert exc.value.status_code == 403
     assert handler.calls == 0
     assert _stored_cli_flow(cli_cache)["sso_complete"] is False
 
