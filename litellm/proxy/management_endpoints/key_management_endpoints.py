@@ -1688,6 +1688,32 @@ def _enforce_duration_upperbound(
         raise _over_upperbound_error(key, value, upperbound_value)
 
 
+def _enterprise_member_key_request(
+    data: GenerateKeyRequest, team_table: LiteLLM_TeamTableCachedObj | None, requested_duration: str | None
+) -> tuple[GenerateKeyRequest, datetime | None]:
+    try:
+        from litellm_enterprise.proxy.management_endpoints.key_management_endpoints import (
+            apply_enterprise_key_management_params,  # pyright: ignore[reportUnknownVariableType]  # closed-source package, absent from the OSS typecheck env
+        )
+
+        enterprise_data: Final[object] = apply_enterprise_key_management_params(data, team_table)  # pyright: ignore[reportUnknownVariableType]  # closed-source package, absent from the OSS typecheck env
+        configured: Final = GenerateKeyRequest.model_validate(enterprise_data)
+    except Exception as e:  # noqa: BLE001  # optional enterprise hook; any failure falls back to the unmodified request
+        verbose_proxy_logger.debug(
+            "litellm.proxy.proxy_server.generate_key_fn(): Enterprise key management params not applied - %s", e
+        )
+        return data, None
+    if requested_duration is None or configured.duration is None or requested_duration == configured.duration:
+        return configured, None
+    start: Final = datetime.now(timezone.utc)
+    try:
+        requested_expiry: Final = _key_expiry_at(requested_duration, start)
+        configured_expiry: Final = _key_expiry_at(configured.duration, start)
+    except (ValueError, OverflowError):
+        return configured, None
+    if requested_expiry < configured_expiry:
+        return configured.model_copy(update={"duration": requested_duration}), requested_expiry
+    return configured, configured_expiry
 
 
 def _team_admin_requests_member_key(
@@ -1894,6 +1920,10 @@ async def _common_key_generation_helper(
         user_api_key_dict,
     )
     await validate_guardrail_names(data.guardrails, _requested_metadata, None, prisma_client, license_first=True)
+
+    data, member_expiry = _enterprise_member_key_request(  # rebind-ok: enterprise params replace the request
+        data, team_table, requested_member_duration
+    )
 
     await _enforce_custom_key_policy(
         hook=_custom_key_policy_hook(proxy_server),
